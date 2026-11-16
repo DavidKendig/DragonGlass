@@ -1,0 +1,14 @@
+#!/bin/sh
+# Starts the user's D-Bus session bus at the standard $XDG_RUNTIME_DIR/bus (once per login)
+# and prints its address, for apps that use D-Bus (Flatpak apps among them). The system bus
+# is not started by default; only the live installer starts it.
+command -v dbus-daemon >/dev/null 2>&1 || exit 1
+rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+[ -d "$rt" ] || exit 1
+bus="$rt/bus"
+if ! { [ -S "$bus" ] && dbus-send --bus="unix:path=$bus" --dest=org.freedesktop.DBus --type=method_call \
+        --print-reply /org/freedesktop/DBus org.freedesktop.DBus.Peer.Ping >/dev/null 2>&1; }; then
+    rm -f "$bus"
+    dbus-daemon --session --address="unix:path=$bus" --fork --nopidfile --nosyslog >/dev/null 2>&1 || exit 1
+fi
+echo "unix:path=$bus"

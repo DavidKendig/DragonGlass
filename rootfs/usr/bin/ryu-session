@@ -1,0 +1,36 @@
+#!/bin/sh
+# Starts the RyūGlass desktop session. RyūGlass itself shows the login and lock screens.
+# When it exits (Log Out, or the first-login setup finishing) the session ends and tty1
+# signs in again, which brings back the login screen. No shell is ever left on tty1.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+if [ ! -d "$XDG_RUNTIME_DIR" ]; then
+    XDG_RUNTIME_DIR="/tmp/runtime-$(id -u)"
+    mkdir -p -m 0700 "$XDG_RUNTIME_DIR"
+fi
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Ryu XDG_SESSION_DESKTOP=ryu
+set -a
+[ -r /etc/ryuos/session.env ] && . /etc/ryuos/session.env
+[ -r "$HOME/.config/ryuos/session.env" ] && . "$HOME/.config/ryuos/session.env"
+set +a
+cd "$HOME" 2>/dev/null || cd /
+# Live system: the desktop offers the installer.
+if [ -e /run/ryu/live ] && [ -r /usr/share/ryuos/install-ryu.desktop ]; then
+    mkdir -p "$HOME/Desktop"
+    install -m 0755 /usr/share/ryuos/install-ryu.desktop "$HOME/Desktop/install-ryu.desktop"
+fi
+# Session D-Bus (used by Flatpak apps), when the dbus package is installed.
+if addr="$(/usr/libexec/ryuos/session-bus 2>/dev/null)"; then
+    export DBUS_SESSION_BUS_ADDRESS="$addr"
+fi
+log="$XDG_RUNTIME_DIR/ryuglass.log"
+start=$(date +%s)
+ryuglass "$@" >"$log" 2>&1
+rc=$?
+if [ $rc -ne 0 ] && [ $(( $(date +%s) - start )) -lt 10 ]; then
+    # Crashed right away: show why, and avoid a tight restart loop.
+    printf '\nRyūGlass could not start (exit status %s):\n\n' "$rc"
+    tail -n 12 "$log"
+    printf '\nRetrying in 10 seconds. Log in on another console (Ctrl+Alt+F2) to investigate.\n'
+    sleep 10
+fi
+exit 0

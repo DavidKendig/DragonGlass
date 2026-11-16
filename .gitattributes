@@ -1,0 +1,4 @@
+# Ryū OS copies these files straight into a Linux image, so keep LF line endings even
+# in a Windows checkout (a CRLF in a shell script's #! line breaks it).
+* text=auto eol=lf
+*.png binary

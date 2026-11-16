@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Ryū OS file chooser
+Exec=ryu-picker --file-selection
+Icon=folder
+NoDisplay=true
+StartupWMClass=ryu-picker
